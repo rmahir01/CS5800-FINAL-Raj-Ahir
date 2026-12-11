@@ -1,0 +1,17 @@
+console\command\RegisterEvidenceCommandTest.class
+console\command\VerifyEvidenceCommandTest$FakeEvidenceApiClient.class
+console\command\TransferEvidenceCommandTest$FakeEvidenceApiClient.class
+console\command\ViewCustodyHistoryCommandTest$FakeAuditApiClient.class
+console\command\ViewCustodyHistoryCommandTest.class
+console\command\MalwareCheckCommandTest.class
+console\command\RegisterEvidenceCommandTest$FakeEvidenceApiClient.class
+console\command\ViewEvidenceCommandTest$FakeEvidenceApiClient.class
+console\service\EvidenceApiClientTest.class
+console\command\MalwareCheckCommandTest$FakeEvidenceApiClient.class
+console\command\ViewAllEvidenceCommandTest$FakeEvidenceApiClient.class
+console\command\AssignEvidenceCommandTest.class
+console\command\VerifyEvidenceCommandTest.class
+console\command\TransferEvidenceCommandTest.class
+console\command\ViewAllEvidenceCommandTest.class
+console\command\ViewEvidenceCommandTest.class
+console\command\AssignEvidenceCommandTest$FakeEvidenceApiClient.class

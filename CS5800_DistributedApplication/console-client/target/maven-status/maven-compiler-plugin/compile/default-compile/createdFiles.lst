@@ -1,0 +1,13 @@
+console\ui\ConsoleMenu.class
+console\command\RegisterEvidenceCommand.class
+console\service\AuditApiClient.class
+console\command\MalwareCheckCommand.class
+console\command\ViewAllEvidenceCommand.class
+console\command\AssignEvidenceCommand.class
+console\command\TransferEvidenceCommand.class
+console\service\EvidenceApiClient.class
+console\command\ViewCustodyHistoryCommand.class
+console\command\ViewEvidenceCommand.class
+console\ConsoleApplication.class
+console\command\Command.class
+console\command\VerifyEvidenceCommand.class
