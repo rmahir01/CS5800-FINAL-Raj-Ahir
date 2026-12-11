@@ -1,0 +1,7 @@
+audit\model\AuditEvent.class
+audit\AuditServiceApplication.class
+audit\controller\AuditController.class
+audit\messaging\AuditEventListener.class
+audit\service\AuditService.class
+audit\repository\AuditRepository.class
+audit\config\RabbitMQConfig.class
