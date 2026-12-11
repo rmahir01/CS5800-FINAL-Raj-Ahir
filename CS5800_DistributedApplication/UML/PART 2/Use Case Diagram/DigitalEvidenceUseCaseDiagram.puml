@@ -1,0 +1,36 @@
+
+@startuml DigitalEvidenceUseCaseDiagram
+
+left to right direction
+title Digital Evidence Chain of Custody System - Use Case Diagram
+
+actor Investigator
+actor "MalwareBazaar API" as MalwareBazaar
+
+rectangle "Digital Evidence Chain of Custody System" {
+    usecase "UC-01\nRegister Digital Evidence" as UC01
+    usecase "UC-02\nView Registered Evidence" as UC02
+    usecase "UC-03\nAssign Evidence" as UC03
+    usecase "UC-04\nTransfer Evidence Custody" as UC04
+    usecase "UC-05\nView Custody History" as UC05
+    usecase "UC-06\nVerify Evidence Integrity" as UC06
+    usecase "Calculate SHA-256 Hash" as Hash
+    usecase "Perform Optional Hash Lookup" as Lookup
+    usecase "Publish Custody Event" as Publish
+}
+
+Investigator --> UC01
+Investigator --> UC02
+Investigator --> UC03
+Investigator --> UC04
+Investigator --> UC05
+Investigator --> UC06
+
+UC01 ..> Hash : <<include>>
+UC01 ..> Lookup : <<extend>>
+MalwareBazaar --> Lookup
+
+UC03 ..> Publish : <<include>>
+UC04 ..> Publish : <<include>>
+
+@enduml

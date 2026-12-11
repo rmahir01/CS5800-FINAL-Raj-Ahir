@@ -1,0 +1,58 @@
+
+@startuml DE_UC06_VerifyIntegrity
+title UC-06 - Verify Evidence Integrity
+
+actor Investigator
+participant ConsoleUI
+participant EvidenceApiClient
+participant EvidenceController
+participant EvidenceService
+participant EvidenceRepository
+participant HashingStrategy
+database EvidenceDB
+
+Investigator -> ConsoleUI: Select Verify Evidence Integrity
+ConsoleUI -> Investigator: Request evidence ID and file path
+Investigator -> ConsoleUI: Enter evidence ID and file path
+ConsoleUI -> EvidenceApiClient: verifyIntegrity(id, filePath)
+EvidenceApiClient -> EvidenceController: POST /evidence/{id}/verify
+EvidenceController -> EvidenceService: verifyIntegrity(id, filePath)
+
+EvidenceService -> EvidenceRepository: findById(id)
+EvidenceRepository -> EvidenceDB: SELECT original hash
+EvidenceDB --> EvidenceRepository: Evidence record
+EvidenceRepository --> EvidenceService: Original SHA-256 hash
+
+alt Evidence not found
+    EvidenceService --> EvidenceController: Evidence not found
+    EvidenceController --> EvidenceApiClient: HTTP 404
+    EvidenceApiClient --> ConsoleUI: Display error
+    ConsoleUI --> Investigator: Show evidence not found
+else Evidence found
+    EvidenceService -> HashingStrategy: calculateHash(filePath)
+
+    alt File missing or cannot be accessed
+        HashingStrategy --> EvidenceService: File access error
+        EvidenceService --> EvidenceController: Verification error
+        EvidenceController --> EvidenceApiClient: Error response
+        EvidenceApiClient --> ConsoleUI: Display error
+        ConsoleUI --> Investigator: Show file unavailable
+    else File accessible
+        HashingStrategy --> EvidenceService: Calculated SHA-256 hash
+        EvidenceService -> EvidenceService: Compare original and calculated hashes
+
+        alt Hashes match
+            EvidenceService --> EvidenceController: Integrity verified
+            EvidenceController --> EvidenceApiClient: HTTP 200 - Match
+            EvidenceApiClient --> ConsoleUI: Verification result
+            ConsoleUI --> Investigator: Display integrity match
+        else Hashes do not match
+            EvidenceService --> EvidenceController: Integrity mismatch
+            EvidenceController --> EvidenceApiClient: HTTP 200 - Mismatch
+            EvidenceApiClient --> ConsoleUI: Verification result
+            ConsoleUI --> Investigator: Display integrity warning
+        end
+    end
+end
+
+@enduml

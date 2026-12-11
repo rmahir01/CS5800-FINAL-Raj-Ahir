@@ -1,0 +1,44 @@
+
+@startuml DE_UC02_ViewEvidence
+title UC-02 - View Registered Evidence
+
+actor Investigator
+participant ConsoleUI
+participant EvidenceApiClient
+participant EvidenceController
+participant EvidenceService
+participant EvidenceRepository
+database EvidenceDB
+
+Investigator -> ConsoleUI: Select View Registered Evidence
+ConsoleUI -> Investigator: Request evidence ID or all records
+Investigator -> ConsoleUI: Enter selection
+ConsoleUI -> EvidenceApiClient: getEvidence(selection)
+EvidenceApiClient -> EvidenceController: GET /evidence
+EvidenceController -> EvidenceService: getEvidence(selection)
+
+alt View all evidence
+    EvidenceService -> EvidenceRepository: findAll()
+    EvidenceRepository -> EvidenceDB: SELECT all evidence
+    EvidenceDB --> EvidenceRepository: Evidence records
+    EvidenceRepository --> EvidenceService: Evidence list
+else View one evidence record
+    EvidenceService -> EvidenceRepository: findById(id)
+    EvidenceRepository -> EvidenceDB: SELECT evidence by ID
+    EvidenceDB --> EvidenceRepository: Evidence record
+    EvidenceRepository --> EvidenceService: Evidence result
+end
+
+alt No matching evidence
+    EvidenceService --> EvidenceController: Not found or empty result
+    EvidenceController --> EvidenceApiClient: HTTP 404 or empty list
+    EvidenceApiClient --> ConsoleUI: Display result
+    ConsoleUI --> Investigator: Show no evidence found
+else Evidence found
+    EvidenceService --> EvidenceController: Evidence details
+    EvidenceController --> EvidenceApiClient: HTTP 200 OK
+    EvidenceApiClient --> ConsoleUI: Evidence details
+    ConsoleUI --> Investigator: Display evidence information
+end
+
+@enduml

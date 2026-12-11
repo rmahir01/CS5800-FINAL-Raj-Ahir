@@ -1,0 +1,38 @@
+
+@startuml DE_UC05_ViewHistory
+title UC-05 - View Custody History
+
+actor Investigator
+participant ConsoleUI
+participant AuditApiClient
+participant AuditController
+participant AuditService
+participant AuditRepository
+database AuditDB
+
+Investigator -> ConsoleUI: Select View Custody History
+ConsoleUI -> Investigator: Request evidence ID
+Investigator -> ConsoleUI: Enter evidence ID
+ConsoleUI -> AuditApiClient: getCustodyHistory(evidenceId)
+AuditApiClient -> AuditController: GET /audit/{evidenceId}
+AuditController -> AuditService: getCustodyHistory(evidenceId)
+
+AuditService -> AuditRepository: findByEvidenceId(evidenceId)
+AuditRepository -> AuditDB: SELECT custody records
+AuditDB --> AuditRepository: History records
+AuditRepository --> AuditService: History list
+
+alt No custody history found
+    AuditService --> AuditController: Empty history
+    AuditController --> AuditApiClient: HTTP 200 with empty result
+    AuditApiClient --> ConsoleUI: Empty history
+    ConsoleUI --> Investigator: Display no history available
+else History found
+    AuditService -> AuditService: Sort records chronologically
+    AuditService --> AuditController: Chronological history
+    AuditController --> AuditApiClient: HTTP 200 OK
+    AuditApiClient --> ConsoleUI: History records
+    ConsoleUI --> Investigator: Display custody history
+end
+
+@enduml

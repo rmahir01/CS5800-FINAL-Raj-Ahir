@@ -1,0 +1,55 @@
+
+@startuml DE_UC04_TransferEvidence
+title UC-04 - Transfer Evidence Custody
+
+actor Investigator
+participant ConsoleUI
+participant EvidenceApiClient
+participant EvidenceController
+participant EvidenceService
+participant EvidenceRepository
+database EvidenceDB
+queue RabbitMQ
+participant AuditEventConsumer
+participant AuditService
+database AuditDB
+
+Investigator -> ConsoleUI: Select Transfer Evidence Custody
+ConsoleUI -> Investigator: Request evidence ID and new investigator
+Investigator -> ConsoleUI: Enter transfer details
+ConsoleUI -> EvidenceApiClient: transferEvidence(id, newInvestigator)
+EvidenceApiClient -> EvidenceController: PUT /evidence/{id}/transfer
+EvidenceController -> EvidenceService: transferEvidence(id, newInvestigator)
+
+EvidenceService -> EvidenceRepository: findById(id)
+EvidenceRepository -> EvidenceDB: SELECT evidence
+EvidenceDB --> EvidenceRepository: Evidence record
+EvidenceRepository --> EvidenceService: Evidence
+
+alt Evidence not found, unassigned or invalid transfer
+    EvidenceService --> EvidenceController: Validation error
+    EvidenceController --> EvidenceApiClient: HTTP 400 or 404
+    EvidenceApiClient --> ConsoleUI: Display error
+    ConsoleUI --> Investigator: Show error
+else Transfer valid
+    EvidenceService -> EvidenceService: Record old investigator
+    EvidenceService -> EvidenceService: Update current investigator
+    EvidenceService -> EvidenceRepository: save(evidence)
+    EvidenceRepository -> EvidenceDB: UPDATE evidence
+    EvidenceDB --> EvidenceRepository: Updated
+    EvidenceRepository --> EvidenceService: Saved
+
+    EvidenceService ->> RabbitMQ: Publish EvidenceTransferred event
+    RabbitMQ ->> AuditEventConsumer: Deliver event
+    AuditEventConsumer -> AuditService: recordEvent(event)
+    AuditService -> AuditDB: Save old and new investigator details
+    AuditDB --> AuditService: Saved
+    AuditService --> AuditEventConsumer: Processed
+
+    EvidenceService --> EvidenceController: Transfer successful
+    EvidenceController --> EvidenceApiClient: HTTP 200 OK
+    EvidenceApiClient --> ConsoleUI: Transfer result
+    ConsoleUI --> Investigator: Display confirmation
+end
+
+@enduml

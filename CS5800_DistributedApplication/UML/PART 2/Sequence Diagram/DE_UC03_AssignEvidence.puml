@@ -1,0 +1,54 @@
+
+@startuml DE_UC03_AssignEvidence
+title UC-03 - Assign Evidence
+
+actor Investigator
+participant ConsoleUI
+participant EvidenceApiClient
+participant EvidenceController
+participant EvidenceService
+participant EvidenceRepository
+database EvidenceDB
+queue RabbitMQ
+participant AuditEventConsumer
+participant AuditService
+database AuditDB
+
+Investigator -> ConsoleUI: Select Assign Evidence
+ConsoleUI -> Investigator: Request evidence ID and receiving investigator
+Investigator -> ConsoleUI: Enter assignment details
+ConsoleUI -> EvidenceApiClient: assignEvidence(id, investigator)
+EvidenceApiClient -> EvidenceController: PUT /evidence/{id}/assign
+EvidenceController -> EvidenceService: assignEvidence(id, investigator)
+
+EvidenceService -> EvidenceRepository: findById(id)
+EvidenceRepository -> EvidenceDB: SELECT evidence
+EvidenceDB --> EvidenceRepository: Evidence record
+EvidenceRepository --> EvidenceService: Evidence
+
+alt Evidence not found or invalid assignment
+    EvidenceService --> EvidenceController: Validation error
+    EvidenceController --> EvidenceApiClient: HTTP 400 or 404
+    EvidenceApiClient --> ConsoleUI: Display error
+    ConsoleUI --> Investigator: Show error
+else Assignment valid
+    EvidenceService -> EvidenceService: Update current investigator and status
+    EvidenceService -> EvidenceRepository: save(evidence)
+    EvidenceRepository -> EvidenceDB: UPDATE evidence
+    EvidenceDB --> EvidenceRepository: Updated
+    EvidenceRepository --> EvidenceService: Saved
+
+    EvidenceService ->> RabbitMQ: Publish EvidenceAssigned event
+    RabbitMQ ->> AuditEventConsumer: Deliver event
+    AuditEventConsumer -> AuditService: recordEvent(event)
+    AuditService -> AuditDB: Save custody record
+    AuditDB --> AuditService: Saved
+    AuditService --> AuditEventConsumer: Processed
+
+    EvidenceService --> EvidenceController: Assignment successful
+    EvidenceController --> EvidenceApiClient: HTTP 200 OK
+    EvidenceApiClient --> ConsoleUI: Assignment result
+    ConsoleUI --> Investigator: Display confirmation
+end
+
+@enduml

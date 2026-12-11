@@ -1,0 +1,333 @@
+
+@startuml DigitalEvidenceClassDiagram
+allowmixing
+
+skinparam classAttributeIconSize 0
+title Digital Evidence Chain of Custody System - Class Diagram
+
+package "Console Client" {
+
+    class ConsoleUI {
+        +displayMenu()
+        +getUserInput()
+        +displayResult()
+    }
+
+    interface Command {
+        +execute()
+    }
+
+    class RegisterEvidenceCommand {
+        +execute()
+    }
+
+    class AssignEvidenceCommand {
+        +execute()
+    }
+
+    class TransferEvidenceCommand {
+        +execute()
+    }
+
+    class ViewEvidenceCommand {
+        +execute()
+    }
+
+    class ViewHistoryCommand {
+        +execute()
+    }
+
+    class VerifyIntegrityCommand {
+        +execute()
+    }
+
+    class EvidenceApiClient {
+        +registerEvidence()
+        +getEvidence()
+        +assignEvidence()
+        +transferEvidence()
+        +verifyIntegrity()
+    }
+
+    class AuditApiClient {
+        +getCustodyHistory()
+    }
+}
+
+package "Evidence Service - Spring Boot REST API" {
+
+    class EvidenceController {
+        +registerEvidence()
+        +getEvidence()
+        +assignEvidence()
+        +transferEvidence()
+        +verifyIntegrity()
+    }
+
+    class EvidenceService {
+        -evidenceRepository: EvidenceRepository
+        -validator: EvidenceValidator
+        -hashingStrategy: HashingStrategy
+        -evidenceFactory: EvidenceFactory
+        -eventPublisher: EvidenceEventPublisher
+        -malwareAdapter: MalwareBazaarAdapter
+        +registerEvidence()
+        +getEvidence()
+        +assignEvidence()
+        +transferEvidence()
+        +verifyIntegrity()
+    }
+
+    class Evidence {
+        -evidenceId: String
+        -fileName: String
+        -description: String
+        -filePath: String
+        -originalHash: String
+        -currentInvestigator: String
+        -status: EvidenceState
+        +assign()
+        +transfer()
+        +setStatus()
+    }
+
+    interface EvidenceFactory {
+        +createEvidence(): Evidence
+    }
+
+    class StandardEvidenceFactory {
+        +createEvidence(): Evidence
+    }
+
+    interface HashingStrategy {
+        +calculateHash(filePath: String): String
+    }
+
+    class SHA256HashingStrategy {
+        +calculateHash(filePath: String): String
+    }
+
+    interface EvidenceState {
+        +assign(evidence: Evidence)
+        +transfer(evidence: Evidence)
+        +getStatus(): String
+    }
+
+    class RegisteredState {
+        +assign(evidence: Evidence)
+        +transfer(evidence: Evidence)
+        +getStatus(): String
+    }
+
+    class AssignedState {
+        +assign(evidence: Evidence)
+        +transfer(evidence: Evidence)
+        +getStatus(): String
+    }
+
+    interface EvidenceValidator {
+        -next: EvidenceValidator
+        +setNext(validator: EvidenceValidator): EvidenceValidator
+        +validate(request)
+    }
+
+    class RequiredFieldsValidator {
+        +validate(request)
+    }
+
+    class FileExistsValidator {
+        +validate(request)
+    }
+
+    interface EvidenceEventListener {
+        +onEvidenceEvent(event: EvidenceEvent)
+    }
+
+    class EvidenceEventPublisher {
+        -listeners: List
+        +addListener(listener: EvidenceEventListener)
+        +publish(event: EvidenceEvent)
+    }
+
+    class EvidenceEvent {
+        -eventId: String
+        -evidenceId: String
+        -eventType: String
+        -investigator: String
+        -timestamp: LocalDateTime
+    }
+
+    class MalwareBazaarAdapter {
+        -apiClient: MalwareBazaarApiClient
+        +lookupHash(hash: String)
+    }
+
+    class MalwareBazaarApiClient {
+        +searchHash(hash: String)
+    }
+
+    interface EvidenceRepository {
+        +save(evidence: Evidence)
+        +findById(id: String): Evidence
+        +findAll(): List
+    }
+
+    class SQLiteEvidenceRepository {
+        +save(evidence: Evidence)
+        +findById(id: String): Evidence
+        +findAll(): List
+    }
+}
+
+package "Message Broker" {
+    queue RabbitMQ
+}
+
+package "Audit Service - Spring Boot REST API" {
+
+    class AuditController {
+        +getCustodyHistory(evidenceId: String)
+    }
+
+    class AuditService {
+        -auditRepository: AuditRepository
+        +recordEvent(event: EvidenceEvent)
+        +getCustodyHistory(evidenceId: String)
+    }
+
+    class AuditEventConsumer {
+        +receiveEvent(event: EvidenceEvent)
+    }
+
+    class CustodyRecord {
+        -recordId: String
+        -evidenceId: String
+        -eventType: String
+        -investigator: String
+        -timestamp: LocalDateTime
+    }
+
+    interface AuditRepository {
+        +save(record: CustodyRecord)
+        +findByEvidenceId(id: String): List
+    }
+
+    class SQLiteAuditRepository {
+        +save(record: CustodyRecord)
+        +findByEvidenceId(id: String): List
+    }
+}
+
+package "External Public API" {
+    cloud "MalwareBazaar API" as MalwareBazaar
+}
+
+' Console client relationships
+ConsoleUI --> Command
+Command <|.. RegisterEvidenceCommand
+Command <|.. AssignEvidenceCommand
+Command <|.. TransferEvidenceCommand
+Command <|.. ViewEvidenceCommand
+Command <|.. ViewHistoryCommand
+Command <|.. VerifyIntegrityCommand
+
+RegisterEvidenceCommand --> EvidenceApiClient
+AssignEvidenceCommand --> EvidenceApiClient
+TransferEvidenceCommand --> EvidenceApiClient
+ViewEvidenceCommand --> EvidenceApiClient
+VerifyIntegrityCommand --> EvidenceApiClient
+ViewHistoryCommand --> AuditApiClient
+
+' REST communication
+EvidenceApiClient ..> EvidenceController : REST / HTTP
+AuditApiClient ..> AuditController : REST / HTTP
+
+' Evidence service
+EvidenceController --> EvidenceService
+EvidenceService --> EvidenceRepository
+EvidenceService --> EvidenceValidator
+EvidenceService --> HashingStrategy
+EvidenceService --> EvidenceFactory
+EvidenceService --> EvidenceEventPublisher
+EvidenceService --> MalwareBazaarAdapter
+
+EvidenceFactory <|.. StandardEvidenceFactory
+EvidenceFactory ..> Evidence : creates
+
+HashingStrategy <|.. SHA256HashingStrategy
+
+Evidence --> EvidenceState
+EvidenceState <|.. RegisteredState
+EvidenceState <|.. AssignedState
+
+EvidenceValidator <|.. RequiredFieldsValidator
+EvidenceValidator <|.. FileExistsValidator
+RequiredFieldsValidator --> FileExistsValidator : next validator
+
+EvidenceEventPublisher o--> EvidenceEventListener
+EvidenceEventPublisher ..> EvidenceEvent : publishes
+
+MalwareBazaarAdapter --> MalwareBazaarApiClient
+MalwareBazaarApiClient ..> MalwareBazaar : HTTPS API
+
+EvidenceRepository <|.. SQLiteEvidenceRepository
+
+' Message broker communication
+EvidenceEventPublisher ..> RabbitMQ : publishes events
+RabbitMQ ..> AuditEventConsumer : delivers events
+
+' Audit service
+AuditEventConsumer --> AuditService
+AuditController --> AuditService
+AuditService --> AuditRepository
+AuditRepository <|.. SQLiteAuditRepository
+AuditService ..> CustodyRecord : creates
+
+note right of Command
+  Command Pattern
+  Represents console operations
+  as separate command objects.
+end note
+
+note right of EvidenceFactory
+  Factory Method Pattern
+  Creates Evidence objects.
+end note
+
+note right of HashingStrategy
+  Strategy Pattern
+  Encapsulates the hash
+  calculation algorithm.
+end note
+
+note right of EvidenceState
+  State Pattern
+  Controls evidence status
+  and valid transitions.
+end note
+
+note right of EvidenceValidator
+  Chain of Responsibility
+  Runs validation handlers
+  in sequence.
+end note
+
+note right of EvidenceEventPublisher
+  Observer Pattern
+  Notifies internal listeners
+  about evidence events.
+end note
+
+note right of MalwareBazaarAdapter
+  Adapter Pattern
+  Connects the application
+  to the external API.
+end note
+
+note bottom of RabbitMQ
+  Asynchronous communication
+  between Evidence Service
+  and Audit Service.
+end note
+
+@enduml

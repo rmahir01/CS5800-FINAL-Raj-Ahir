@@ -1,0 +1,66 @@
+
+@startuml DE_UC01_RegisterEvidence
+title UC-01 - Register Digital Evidence
+
+actor Investigator
+participant ConsoleUI
+participant EvidenceApiClient
+participant EvidenceController
+participant EvidenceService
+participant EvidenceValidator
+participant HashingStrategy
+participant MalwareBazaarAdapter
+participant MalwareBazaar as "MalwareBazaar API"
+participant EvidenceFactory
+database EvidenceDB
+queue RabbitMQ
+participant AuditEventConsumer
+participant AuditService
+database AuditDB
+
+Investigator -> ConsoleUI: Select Register Evidence
+ConsoleUI -> Investigator: Request file details
+Investigator -> ConsoleUI: Enter name, description and file path
+ConsoleUI -> EvidenceApiClient: registerEvidence(details)
+EvidenceApiClient -> EvidenceController: POST /evidence
+EvidenceController -> EvidenceService: registerEvidence(details)
+
+EvidenceService -> EvidenceValidator: validate(details)
+
+alt Invalid details or file unavailable
+    EvidenceValidator --> EvidenceService: Validation error
+    EvidenceService --> EvidenceController: Error response
+    EvidenceController --> EvidenceApiClient: HTTP 400
+    EvidenceApiClient --> ConsoleUI: Display error
+    ConsoleUI --> Investigator: Show error
+else Valid details
+    EvidenceValidator --> EvidenceService: Validation successful
+    EvidenceService -> HashingStrategy: calculateHash(filePath)
+    HashingStrategy --> EvidenceService: SHA-256 hash
+
+    opt MalwareBazaar lookup is available
+        EvidenceService -> MalwareBazaarAdapter: lookupHash(hash)
+        MalwareBazaarAdapter -> MalwareBazaar: Search hash
+        MalwareBazaar --> MalwareBazaarAdapter: Lookup result
+        MalwareBazaarAdapter --> EvidenceService: Adapted result
+    end
+
+    EvidenceService -> EvidenceFactory: createEvidence(details, hash)
+    EvidenceFactory --> EvidenceService: Evidence object
+    EvidenceService -> EvidenceDB: Save evidence and original hash
+    EvidenceDB --> EvidenceService: Saved
+
+    EvidenceService ->> RabbitMQ: Publish EvidenceRegistered event
+    RabbitMQ ->> AuditEventConsumer: Deliver event
+    AuditEventConsumer -> AuditService: recordEvent(event)
+    AuditService -> AuditDB: Save custody record
+    AuditDB --> AuditService: Saved
+    AuditService --> AuditEventConsumer: Processed
+
+    EvidenceService --> EvidenceController: Registration successful
+    EvidenceController --> EvidenceApiClient: HTTP 201 Created
+    EvidenceApiClient --> ConsoleUI: Evidence details
+    ConsoleUI --> Investigator: Display evidence ID and hash
+end
+
+@enduml
