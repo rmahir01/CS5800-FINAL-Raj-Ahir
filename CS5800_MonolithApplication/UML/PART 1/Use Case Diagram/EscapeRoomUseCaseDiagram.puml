@@ -1,0 +1,25 @@
+
+@startuml EscapeRoomUseCaseDiagram
+
+left to right direction
+title Escape Room Business Management System - Use Case Diagram
+
+actor "Business Administrator" as Admin
+
+rectangle "Escape Room Business Management System" {
+    usecase "UC-01\nRegister Escape Room" as UC01
+    usecase "UC-02\nRegister Customer Team" as UC02
+    usecase "UC-03\nCreate Booking" as UC03
+    usecase "UC-04\nConfirm or Cancel Booking" as UC04
+    usecase "UC-05\nManage Game Session" as UC05
+    usecase "UC-06\nView Business Reports" as UC06
+}
+
+Admin --> UC01
+Admin --> UC02
+Admin --> UC03
+Admin --> UC04
+Admin --> UC05
+Admin --> UC06
+
+@enduml

@@ -1,0 +1,350 @@
+
+@startuml EscapeRoomClassDiagram
+
+skinparam classAttributeIconSize 0
+title Escape Room Business Management System - Class Diagram
+
+package "Presentation Layer" {
+    class ConsoleUI {
+        +displayMenu()
+        +getUserInput()
+        +displayMessage(message: String)
+    }
+
+    interface Command {
+        +execute()
+    }
+
+    class RegisterRoomCommand {
+        -facade: EscapeRoomFacade
+        +execute()
+    }
+
+    class RegisterTeamCommand {
+        -facade: EscapeRoomFacade
+        +execute()
+    }
+
+    class CreateBookingCommand {
+        -facade: EscapeRoomFacade
+        +execute()
+    }
+
+    class ConfirmBookingCommand {
+        -facade: EscapeRoomFacade
+        +execute()
+    }
+
+    class ManageSessionCommand {
+        -facade: EscapeRoomFacade
+        +execute()
+    }
+
+    class ViewReportsCommand {
+        -facade: EscapeRoomFacade
+        +execute()
+    }
+}
+
+package "Business Logic Layer" {
+
+    class EscapeRoomFacade {
+        -roomService: RoomService
+        -teamService: TeamService
+        -bookingService: BookingService
+        -sessionService: GameSessionService
+        -reportService: ReportService
+        +registerRoom()
+        +registerTeam()
+        +createBooking()
+        +confirmBooking()
+        +cancelBooking()
+        +startSession()
+        +finishSession()
+        +viewReports()
+    }
+
+    class RoomService {
+        -roomRepository: RoomRepository
+        -roomFactory: RoomFactory
+        +registerRoom()
+        +getRooms()
+    }
+
+    class TeamService {
+        -teamRepository: TeamRepository
+        +registerTeam()
+        +getTeams()
+    }
+
+    class BookingService {
+        -bookingRepository: BookingRepository
+        -pricingStrategy: PricingStrategy
+        -notificationSubject: BookingNotificationSubject
+        +createBooking()
+        +confirmBooking()
+        +cancelBooking()
+    }
+
+    class GameSessionService {
+        -sessionRepository: GameSessionRepository
+        +startSession()
+        +finishSession()
+    }
+
+    class ReportService {
+        -bookingRepository: BookingRepository
+        -sessionRepository: GameSessionRepository
+        +generateReport()
+    }
+
+    class Room {
+        -roomId: int
+        -name: String
+        -difficulty: String
+        -hourlyPrice: double
+        +getRoomId(): int
+        +getHourlyPrice(): double
+    }
+
+    interface RoomFactory {
+        +createRoom(name: String, difficulty: String, price: double): Room
+    }
+
+    class StandardRoomFactory {
+        +createRoom(name: String, difficulty: String, price: double): Room
+    }
+
+    class CustomerTeam {
+        -teamId: int
+        -name: String
+        -playerCount: int
+    }
+
+    class Booking {
+        -bookingId: int
+        -dateTime: LocalDateTime
+        -totalPrice: double
+        -state: BookingState
+        +confirm()
+        +cancel()
+        +setState(state: BookingState)
+    }
+
+    interface BookingState {
+        +confirm(booking: Booking)
+        +cancel(booking: Booking)
+        +getName(): String
+    }
+
+    class PendingState {
+        +confirm(booking: Booking)
+        +cancel(booking: Booking)
+        +getName(): String
+    }
+
+    class ConfirmedState {
+        +confirm(booking: Booking)
+        +cancel(booking: Booking)
+        +getName(): String
+    }
+
+    class CancelledState {
+        +confirm(booking: Booking)
+        +cancel(booking: Booking)
+        +getName(): String
+    }
+
+    class CompletedState {
+        +confirm(booking: Booking)
+        +cancel(booking: Booking)
+        +getName(): String
+    }
+
+    interface PricingStrategy {
+        +calculatePrice(room: Room, duration: int): double
+    }
+
+    class StandardPricingStrategy {
+        +calculatePrice(room: Room, duration: int): double
+    }
+
+    class GameSession {
+        -sessionId: int
+        -startTime: LocalDateTime
+        -endTime: LocalDateTime
+        -hintCount: int
+        +start()
+        +finish(hintCount: int)
+    }
+
+    interface BookingObserver {
+        +update(booking: Booking)
+    }
+
+    class BookingNotificationSubject {
+        -observers: List
+        +addObserver(observer: BookingObserver)
+        +removeObserver(observer: BookingObserver)
+        +notifyObservers(booking: Booking)
+    }
+
+    class BookingNotification {
+        +update(booking: Booking)
+    }
+
+    class Report {
+        -totalBookings: int
+        -completedSessions: int
+        -cancelledBookings: int
+        +display()
+    }
+}
+
+package "Data Access Layer" {
+
+    interface RoomRepository {
+        +save(room: Room)
+        +findAll(): List
+    }
+
+    interface TeamRepository {
+        +save(team: CustomerTeam)
+        +findAll(): List
+    }
+
+    interface BookingRepository {
+        +save(booking: Booking)
+        +findById(id: int): Booking
+        +findAll(): List
+    }
+
+    interface GameSessionRepository {
+        +save(session: GameSession)
+        +findAll(): List
+    }
+
+    class SQLiteRoomRepository
+    class SQLiteTeamRepository
+    class SQLiteBookingRepository
+    class SQLiteGameSessionRepository
+
+    class DatabaseManager <<Singleton>> {
+        -instance: DatabaseManager
+        -connection: Connection
+        -DatabaseManager()
+        +getInstance(): DatabaseManager
+        +getConnection(): Connection
+    }
+}
+
+' Presentation relationships
+ConsoleUI --> Command
+Command <|.. RegisterRoomCommand
+Command <|.. RegisterTeamCommand
+Command <|.. CreateBookingCommand
+Command <|.. ConfirmBookingCommand
+Command <|.. ManageSessionCommand
+Command <|.. ViewReportsCommand
+
+RegisterRoomCommand --> EscapeRoomFacade
+RegisterTeamCommand --> EscapeRoomFacade
+CreateBookingCommand --> EscapeRoomFacade
+ConfirmBookingCommand --> EscapeRoomFacade
+ManageSessionCommand --> EscapeRoomFacade
+ViewReportsCommand --> EscapeRoomFacade
+
+' Facade relationships
+EscapeRoomFacade --> RoomService
+EscapeRoomFacade --> TeamService
+EscapeRoomFacade --> BookingService
+EscapeRoomFacade --> GameSessionService
+EscapeRoomFacade --> ReportService
+
+' Services and repositories
+RoomService --> RoomRepository
+RoomService --> RoomFactory
+TeamService --> TeamRepository
+BookingService --> BookingRepository
+BookingService --> PricingStrategy
+BookingService --> BookingNotificationSubject
+GameSessionService --> GameSessionRepository
+ReportService --> BookingRepository
+ReportService --> GameSessionRepository
+
+' Factory Method
+RoomFactory <|.. StandardRoomFactory
+RoomFactory ..> Room : creates
+
+' State pattern
+Booking --> BookingState
+BookingState <|.. PendingState
+BookingState <|.. ConfirmedState
+BookingState <|.. CancelledState
+BookingState <|.. CompletedState
+
+' Strategy pattern
+PricingStrategy <|.. StandardPricingStrategy
+
+' Observer pattern
+BookingNotificationSubject o--> BookingObserver
+BookingObserver <|.. BookingNotification
+
+' Domain relationships
+Booking --> Room
+Booking --> CustomerTeam
+GameSession --> Booking
+
+' Repository implementations
+RoomRepository <|.. SQLiteRoomRepository
+TeamRepository <|.. SQLiteTeamRepository
+BookingRepository <|.. SQLiteBookingRepository
+GameSessionRepository <|.. SQLiteGameSessionRepository
+
+SQLiteRoomRepository --> DatabaseManager
+SQLiteTeamRepository --> DatabaseManager
+SQLiteBookingRepository --> DatabaseManager
+SQLiteGameSessionRepository --> DatabaseManager
+
+note right of EscapeRoomFacade
+  Facade Pattern
+  Provides one simple interface
+  to the business operations.
+end note
+
+note right of Command
+  Command Pattern
+  Each console operation is
+  represented as a command.
+end note
+
+note right of DatabaseManager
+  Singleton Pattern
+  Provides one shared
+  database manager instance.
+end note
+
+note right of BookingState
+  State Pattern
+  Controls valid booking
+  status transitions.
+end note
+
+note right of PricingStrategy
+  Strategy Pattern
+  Encapsulates the price
+  calculation algorithm.
+end note
+
+note right of BookingNotificationSubject
+  Observer Pattern
+  Notifies registered listeners
+  when booking status changes.
+end note
+
+note right of RoomFactory
+  Factory Method Pattern
+  Creates Room objects.
+end note
+
+@enduml

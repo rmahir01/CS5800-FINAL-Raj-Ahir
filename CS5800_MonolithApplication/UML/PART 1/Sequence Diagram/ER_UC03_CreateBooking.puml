@@ -1,0 +1,60 @@
+
+@startuml ER_UC03_CreateBooking
+title UC-03 - Create Booking
+
+actor Administrator
+participant ConsoleUI
+participant EscapeRoomFacade
+participant BookingService
+participant RoomRepository
+participant TeamRepository
+participant BookingRepository
+participant PricingStrategy
+database SQLite
+
+Administrator -> ConsoleUI: Select Create Booking
+ConsoleUI -> Administrator: Request room, team, date, time and duration
+Administrator -> ConsoleUI: Enter booking details
+ConsoleUI -> EscapeRoomFacade: createBooking(details)
+EscapeRoomFacade -> BookingService: createBooking(details)
+
+BookingService -> RoomRepository: findById(roomId)
+RoomRepository -> SQLite: SELECT room
+SQLite --> RoomRepository: Room data
+RoomRepository --> BookingService: Room
+
+BookingService -> TeamRepository: findById(teamId)
+TeamRepository -> SQLite: SELECT team
+SQLite --> TeamRepository: Team data
+TeamRepository --> BookingService: Team
+
+alt Room or team does not exist
+    BookingService --> EscapeRoomFacade: Validation error
+    EscapeRoomFacade --> ConsoleUI: Display error
+    ConsoleUI --> Administrator: Show error
+else Room and team exist
+    BookingService -> BookingService: Validate date, time and duration
+    BookingService -> BookingRepository: checkAvailability(roomId, dateTime, duration)
+    BookingRepository -> SQLite: Check overlapping bookings
+    SQLite --> BookingRepository: Availability result
+    BookingRepository --> BookingService: Availability result
+
+    alt Room is unavailable
+        BookingService --> EscapeRoomFacade: Room unavailable
+        EscapeRoomFacade --> ConsoleUI: Display unavailable message
+        ConsoleUI --> Administrator: Show unavailable message
+    else Room is available
+        BookingService -> PricingStrategy: calculatePrice(room, duration)
+        PricingStrategy --> BookingService: Total price
+        BookingService -> BookingService: Create Pending booking
+        BookingService -> BookingRepository: save(booking)
+        BookingRepository -> SQLite: INSERT booking
+        SQLite --> BookingRepository: Save result
+        BookingRepository --> BookingService: Booking saved
+        BookingService --> EscapeRoomFacade: Booking created
+        EscapeRoomFacade --> ConsoleUI: Return booking details
+        ConsoleUI --> Administrator: Display booking ID and price
+    end
+end
+
+@enduml

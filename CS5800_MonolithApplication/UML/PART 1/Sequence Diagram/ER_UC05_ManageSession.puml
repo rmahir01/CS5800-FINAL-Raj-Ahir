@@ -1,0 +1,80 @@
+
+@startuml ER_UC05_ManageSession
+title UC-05 - Manage Game Session
+
+actor Administrator
+participant ConsoleUI
+participant EscapeRoomFacade
+participant GameSessionService
+participant BookingRepository
+participant GameSessionRepository
+participant Booking
+participant GameSession
+database SQLite
+
+Administrator -> ConsoleUI: Select Manage Game Session
+ConsoleUI -> Administrator: Request booking ID and action
+Administrator -> ConsoleUI: Enter booking ID and action
+ConsoleUI -> EscapeRoomFacade: manageSession(bookingId, action)
+EscapeRoomFacade -> GameSessionService: manageSession(bookingId, action)
+
+GameSessionService -> BookingRepository: findById(bookingId)
+BookingRepository -> SQLite: SELECT booking
+SQLite --> BookingRepository: Booking data
+BookingRepository --> GameSessionService: Booking
+
+alt Booking does not exist or is not Confirmed
+    GameSessionService --> EscapeRoomFacade: Invalid booking
+    EscapeRoomFacade --> ConsoleUI: Display error
+    ConsoleUI --> Administrator: Show error
+else Booking is Confirmed
+    alt Start session
+        GameSessionService -> GameSessionRepository: findByBookingId(bookingId)
+        GameSessionRepository -> SQLite: Check existing session
+        SQLite --> GameSessionRepository: Session result
+        GameSessionRepository --> GameSessionService: Session result
+
+        alt Session already started
+            GameSessionService --> EscapeRoomFacade: Session already exists
+            EscapeRoomFacade --> ConsoleUI: Display error
+            ConsoleUI --> Administrator: Show error
+        else No session exists
+            GameSessionService -> GameSession: start()
+            GameSession -> GameSession: Set start time
+            GameSessionService -> GameSessionRepository: save(session)
+            GameSessionRepository -> SQLite: INSERT session
+            SQLite --> GameSessionRepository: Save result
+            GameSessionRepository --> GameSessionService: Session saved
+            GameSessionService --> EscapeRoomFacade: Session started
+            EscapeRoomFacade --> ConsoleUI: Display success
+            ConsoleUI --> Administrator: Show session started
+        end
+
+    else Finish session
+        GameSessionService -> GameSessionRepository: findActiveSession(bookingId)
+        GameSessionRepository -> SQLite: SELECT active session
+        SQLite --> GameSessionRepository: Session data
+        GameSessionRepository --> GameSessionService: Active session
+
+        alt No active session
+            GameSessionService --> EscapeRoomFacade: No active session
+            EscapeRoomFacade --> ConsoleUI: Display error
+            ConsoleUI --> Administrator: Show error
+        else Active session exists
+            ConsoleUI -> Administrator: Request hint count
+            Administrator -> ConsoleUI: Enter hint count
+            ConsoleUI -> GameSessionService: finishSession(hintCount)
+            GameSessionService -> GameSession: finish(hintCount)
+            GameSession -> GameSession: Validate hints and set end time
+            GameSessionService -> GameSessionRepository: save(session)
+            GameSessionRepository -> SQLite: UPDATE session
+            SQLite --> GameSessionRepository: Update result
+            GameSessionRepository --> GameSessionService: Session completed
+            GameSessionService --> EscapeRoomFacade: Session completed
+            EscapeRoomFacade --> ConsoleUI: Display success
+            ConsoleUI --> Administrator: Show completion
+        end
+    end
+end
+
+@enduml

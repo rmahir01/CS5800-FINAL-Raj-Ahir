@@ -1,0 +1,35 @@
+
+@startuml ER_UC02_RegisterTeam
+title UC-02 - Register Customer Team
+
+actor Administrator
+participant ConsoleUI
+participant EscapeRoomFacade
+participant TeamService
+participant TeamRepository
+database SQLite
+
+Administrator -> ConsoleUI: Select Register Customer Team
+ConsoleUI -> Administrator: Request team name and player count
+Administrator -> ConsoleUI: Enter team details
+ConsoleUI -> EscapeRoomFacade: registerTeam(details)
+EscapeRoomFacade -> TeamService: registerTeam(details)
+
+TeamService -> TeamService: Validate team name and player count
+
+alt Invalid team information
+    TeamService --> EscapeRoomFacade: Validation error
+    EscapeRoomFacade --> ConsoleUI: Display error
+    ConsoleUI --> Administrator: Show validation message
+else Valid team information
+    TeamService -> TeamService: Generate unique team ID
+    TeamService -> TeamRepository: save(team)
+    TeamRepository -> SQLite: INSERT team
+    SQLite --> TeamRepository: Save result
+    TeamRepository --> TeamService: Team saved
+    TeamService --> EscapeRoomFacade: Registration successful
+    EscapeRoomFacade --> ConsoleUI: Return team ID
+    ConsoleUI --> Administrator: Display confirmation and team ID
+end
+
+@enduml

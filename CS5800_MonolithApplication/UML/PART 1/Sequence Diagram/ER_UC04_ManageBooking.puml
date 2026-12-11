@@ -1,0 +1,54 @@
+
+@startuml ER_UC04_ManageBooking
+title UC-04 - Confirm or Cancel Booking
+
+actor Administrator
+participant ConsoleUI
+participant EscapeRoomFacade
+participant BookingService
+participant BookingRepository
+participant Booking
+participant BookingNotificationSubject
+database SQLite
+
+Administrator -> ConsoleUI: Select Confirm or Cancel Booking
+ConsoleUI -> Administrator: Request booking ID and action
+Administrator -> ConsoleUI: Enter booking ID and action
+ConsoleUI -> EscapeRoomFacade: manageBooking(id, action)
+EscapeRoomFacade -> BookingService: manageBooking(id, action)
+
+BookingService -> BookingRepository: findById(id)
+BookingRepository -> SQLite: SELECT booking
+SQLite --> BookingRepository: Booking data
+BookingRepository --> BookingService: Booking
+
+alt Booking not found
+    BookingService --> EscapeRoomFacade: Booking not found
+    EscapeRoomFacade --> ConsoleUI: Display error
+    ConsoleUI --> Administrator: Show error
+else Booking found
+    BookingService -> Booking: Validate requested state transition
+
+    alt Invalid state transition
+        Booking --> BookingService: Transition rejected
+        BookingService --> EscapeRoomFacade: Invalid booking status
+        EscapeRoomFacade --> ConsoleUI: Display error
+        ConsoleUI --> Administrator: Show invalid status
+    else Valid state transition
+        BookingService -> Booking: confirm() or cancel()
+        Booking -> Booking: Update BookingState
+        BookingService -> BookingRepository: save(booking)
+        BookingRepository -> SQLite: UPDATE booking
+        SQLite --> BookingRepository: Update result
+        BookingRepository --> BookingService: Booking updated
+
+        BookingService -> BookingNotificationSubject: notifyObservers(booking)
+        BookingNotificationSubject --> BookingService: Notifications processed
+
+        BookingService --> EscapeRoomFacade: Operation successful
+        EscapeRoomFacade --> ConsoleUI: Display updated status
+        ConsoleUI --> Administrator: Show confirmation
+    end
+end
+
+@enduml

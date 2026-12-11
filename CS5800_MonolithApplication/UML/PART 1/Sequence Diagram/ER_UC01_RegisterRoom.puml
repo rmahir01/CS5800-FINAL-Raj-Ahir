@@ -1,0 +1,37 @@
+
+@startuml ER_UC01_RegisterRoom
+title UC-01 - Register Escape Room
+
+actor Administrator
+participant ConsoleUI
+participant EscapeRoomFacade
+participant RoomService
+participant RoomFactory
+participant RoomRepository
+database SQLite
+
+Administrator -> ConsoleUI: Select Register Escape Room
+ConsoleUI -> Administrator: Request room details
+Administrator -> ConsoleUI: Enter name, difficulty, hourly price
+ConsoleUI -> EscapeRoomFacade: registerRoom(details)
+EscapeRoomFacade -> RoomService: registerRoom(details)
+
+RoomService -> RoomService: Validate required fields and price
+
+alt Invalid room information
+    RoomService --> EscapeRoomFacade: Validation error
+    EscapeRoomFacade --> ConsoleUI: Display error
+    ConsoleUI --> Administrator: Show validation message
+else Valid room information
+    RoomService -> RoomFactory: createRoom(details)
+    RoomFactory --> RoomService: Room object
+    RoomService -> RoomRepository: save(room)
+    RoomRepository -> SQLite: INSERT room
+    SQLite --> RoomRepository: Save result
+    RoomRepository --> RoomService: Room saved
+    RoomService --> EscapeRoomFacade: Registration successful
+    EscapeRoomFacade --> ConsoleUI: Return room ID
+    ConsoleUI --> Administrator: Display confirmation and room ID
+end
+
+@enduml

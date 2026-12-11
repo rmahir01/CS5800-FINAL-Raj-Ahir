@@ -1,0 +1,40 @@
+
+@startuml ER_UC06_ViewReports
+title UC-06 - View Business Reports
+
+actor Administrator
+participant ConsoleUI
+participant EscapeRoomFacade
+participant ReportService
+participant BookingRepository
+participant GameSessionRepository
+database SQLite
+participant Report
+
+Administrator -> ConsoleUI: Select View Business Reports
+ConsoleUI -> EscapeRoomFacade: viewReports()
+EscapeRoomFacade -> ReportService: generateReport()
+
+ReportService -> BookingRepository: countAllBookings()
+BookingRepository -> SQLite: SELECT COUNT bookings
+SQLite --> BookingRepository: Total bookings
+BookingRepository --> ReportService: Total bookings
+
+ReportService -> BookingRepository: countCancelledBookings()
+BookingRepository -> SQLite: SELECT cancelled bookings
+SQLite --> BookingRepository: Cancelled count
+BookingRepository --> ReportService: Cancelled count
+
+ReportService -> GameSessionRepository: countCompletedSessions()
+GameSessionRepository -> SQLite: SELECT completed sessions
+SQLite --> GameSessionRepository: Completed count
+GameSessionRepository --> ReportService: Completed count
+
+ReportService -> Report: createReport(counts)
+Report --> ReportService: Report object
+
+ReportService --> EscapeRoomFacade: Report generated
+EscapeRoomFacade --> ConsoleUI: Return report
+ConsoleUI --> Administrator: Display business report
+
+@enduml
